@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#14324a">
+<title>SDS Lookup</title>
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6672; --line:#dde2e7; --bg:#f4f6f8; --card:#fff;
+    --brand:#14324a; --brand2:#1f4e78;
+    --red:#b42318; --redbg:#fde8e7; --amber:#9a4a05; --amberbg:#fff1db;
+    --green:#067647; --greenbg:#e3f6ec; --grey:#4b5563; --greybg:#eceff2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+  button{font:inherit;cursor:pointer}
+  a{color:var(--brand2)}
+  .bar{position:sticky;top:0;z-index:10;background:var(--brand);color:#fff;padding:10px 14px calc(12px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+  .bar-top{display:flex;align-items:center;gap:10px}
+  .bar h1{font-size:18px;margin:0;flex:1;font-weight:650;letter-spacing:.2px}
+  .lang{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:8px;overflow:hidden}
+  .lang button{background:transparent;color:#fff;border:0;padding:6px 10px;font-size:14px;min-height:36px}
+  .lang button.on{background:#fff;color:var(--brand);font-weight:650}
+  .search{margin-top:10px;position:relative}
+  .search input{width:100%;font-size:17px;padding:13px 44px 13px 14px;border-radius:10px;border:0;outline:none;min-height:50px}
+  .search input:focus{box-shadow:0 0 0 3px #8cc4f0}
+  .clear{position:absolute;right:4px;top:4px;width:42px;height:42px;border:0;background:transparent;font-size:22px;color:var(--muted);display:none}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;color:var(--ink)}
+  .chip.on{background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:600}
+  .notice{margin:10px 14px 0;padding:10px 12px;border-radius:10px;font-size:14px}
+  .notice.warn{background:var(--amberbg);color:var(--amber)}
+  .notice.info{background:#e8f1fb;color:#164a7a}
+  .notice.err{background:var(--redbg);color:var(--red)}
+  .meta{padding:10px 16px 4px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  main{max-width:760px;margin:0 auto;padding-bottom:40px}
+  .list{list-style:none;margin:0;padding:4px 10px}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:12px 14px;display:flex;gap:12px;align-items:center;min-height:64px;width:100%;text-align:left;color:inherit}
+  .row:active{background:#eef3f8}
+  .row .txt{flex:1;min-width:0}
+  .row .nm{font-weight:650;font-size:16px;overflow-wrap:anywhere}
+  .row .sub{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+  .row .badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+  .b{display:inline-block;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:650;white-space:nowrap}
+  .b.red{background:var(--redbg);color:var(--red)} .b.amber{background:var(--amberbg);color:var(--amber)}
+  .b.green{background:var(--greenbg);color:var(--green)} .b.grey{background:var(--greybg);color:var(--grey)}
+  .empty{text-align:center;color:var(--muted);padding:40px 20px}
+  /* card */
+  .card{padding:10px 12px 110px}
+  .back{border:0;background:transparent;color:var(--brand2);font-weight:600;padding:10px 4px;min-height:44px;font-size:16px}
+  .head{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .head h2{margin:0 0 4px;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
+  .head .ids{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+  .head .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .head .badges .b{font-size:13px;padding:5px 10px}
+  .picts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .pict{display:flex;flex-direction:column;align-items:center;width:72px;text-align:center;font-size:11px;color:var(--ink)}
+  .pict svg{width:52px;height:52px}
+  .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-top:10px}
+  .sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--brand2);margin:12px 0 4px}
+  .kv{padding:8px 0;border-top:1px solid #eef1f4}
+  .kv:first-of-type{border-top:0}
+  .kv .k{font-size:12.5px;color:var(--muted)}
+  .kv .v{font-size:16px;white-space:pre-line;overflow-wrap:anywhere}
+  .kv .v.na{color:#9aa4ae;font-style:italic}
+  .ppe .v{font-weight:600}
+  .call{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 14px}
+  .call a{flex:1 1 140px;text-align:center;text-decoration:none;border:1.5px solid var(--red);color:var(--red);border-radius:10px;padding:11px 8px;font-weight:650;min-height:48px}
+  .dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:20}
+  .dock .inner{max-width:760px;margin:0 auto;display:flex;gap:8px;width:100%}
+  .btn{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;font-weight:700;font-size:17px;min-height:54px;padding:0 12px;border:0}
+  .btn.main{background:var(--brand2);color:#fff}
+  .btn.sec2{flex:0 0 auto;background:#fff;color:var(--brand2);border:1.5px solid var(--brand2);font-size:15px}
+  .btn.off{background:var(--greybg);color:var(--grey);pointer-events:none;font-size:15px;text-align:center}
+  .foot{text-align:center;font-size:12.5px;color:var(--muted);padding:18px 16px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-top">
+    <h1 id="title">SDS Lookup</h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="lang-en" class="on" type="button">EN</button>
+      <button id="lang-bm" type="button">BM</button>
+    </div>
+  </div>
+  <div class="search" id="searchWrap">
+    <input id="q" type="search" autocomplete="off" inputmode="search" aria-label="Search">
+    <button class="clear" id="clear" type="button" aria-label="Clear">&times;</button>
+  </div>
+</header>
+
+<main>
+  <div id="notices"></div>
+  <section id="listView">
+    <div class="chips" id="hazChips"></div>
+    <div class="chips" id="areaChips"></div>
+    <div class="meta"><span id="count"></span><span id="updated"></span></div>
+    <ul class="list" id="list"></ul>
+    <div class="empty hidden" id="empty"></div>
+  </section>
+  <section id="cardView" class="card hidden"></section>
+  <div class="foot" id="foot"></div>
+</main>
+
+<div class="dock hidden" id="dock"><div class="inner" id="dockInner"></div></div>
+
+<script>
+/* ================== SETTINGS: edit these lines only ================== */
+const CONFIG = {
+  // Google Sheet > File > Share > Publish to web > "Public View" tab > CSV. Paste the link between the quotes.
+  CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRsNlmPC3cCGSpkdQmdAmWL3KFzZL2-5lmh9P32myXt6PyMI1h6IKEdlGCrmyEL1CQAdCrrUNb4pVgQ/pub?gid=0&single=true&output=csv',
+  SDS_FOLDER: 'sds/',            // folder in this repo holding <Material No>.pdf
+  SITE_NAME: 'SDS Lookup',
+  SHO_PHONE: '',                 // e.g. '+60123456789' - shown as a call button
+  ERT_PHONE: '',                 // e.g. '+60123456789'
+  REPORT_URL: '',                // optional link to a Microsoft Form for "Report a problem"
+  EXPIRING_DAYS: 90              // amber badge when SDS ends within this many days
+};
+/* ===================================================================== */
+
+const T = {
+  en:{search:'Search name, material no. or CAS', all:'All', haz:'Hazardous', nonhaz:'Non-hazardous', notcls:'Not classified',
+      allAreas:'All areas', results:n=>n+(n===1?' chemical':' chemicals'), loaded:'Updated', none:'No chemical found. Check the spelling or try the material number.',
+      back:'‹ Back to list', identity:'Identity', hazard:'Hazard', composition:'Composition', protection:'Protection', where:'Where used', supplier:'Supplier & emergency', sds:'Safety Data Sheet',
+      matno:'Material No.', ref:'Ref.', desc:'Material description', status:'Hazard status', signal:'Signal word', cls:'GHS classification', ingr:'Active ingredients', cas:'CAS No.', form:'Physical form',
+      ppe:'PPE required', eng:'Engineering control', area:'Area', proc:'Process operation', sup:'Manufacturer / supplier', emer:'Emergency number', rev:'SDS revision date', valid:'SDS valid until',
+      viewSds:'View SDS', download:'Download', noFile:'SDS file not uploaded yet — contact SHO', callSup:'Call supplier emergency', callSho:'Call SHO', callErt:'Call ERT',
+      valid_:'SDS valid', expiring:d=>'SDS expires in '+d+' days', expired:'SDS expired — contact SHO', nodate:'SDS date not recorded',
+      offline:t=>'Offline copy, updated '+t+'. Some details may be out of date.', demo:'SAMPLE DATA ONLY — the sheet link is not set yet. Do not use for real work.',
+      loadErr:'Could not load the chemical list. Check your connection and try again.', report:'Report a problem with this page', notFound:id=>'Material '+id+' is not in the list.', na:'Not recorded'},
+  bm:{search:'Cari nama, no. bahan atau CAS', all:'Semua', haz:'Berbahaya', nonhaz:'Tidak berbahaya', notcls:'Belum dikelaskan',
+      allAreas:'Semua kawasan', results:n=>n+' bahan kimia', loaded:'Dikemas kini', none:'Tiada bahan kimia dijumpai. Semak ejaan atau cuba no. bahan.',
+      back:'‹ Kembali ke senarai', identity:'Identiti', hazard:'Bahaya', composition:'Komposisi', protection:'Perlindungan', where:'Tempat digunakan', supplier:'Pembekal & kecemasan', sds:'Risalah Data Keselamatan (SDS)',
+      matno:'No. Bahan', ref:'Rujukan', desc:'Keterangan bahan', status:'Status bahaya', signal:'Kata isyarat', cls:'Pengelasan GHS', ingr:'Bahan aktif', cas:'No. CAS', form:'Bentuk fizikal',
+      ppe:'PPE diperlukan', eng:'Kawalan kejuruteraan', area:'Kawasan', proc:'Operasi proses', sup:'Pengilang / pembekal', emer:'No. kecemasan', rev:'Tarikh semakan SDS', valid:'SDS sah hingga',
+      viewSds:'Lihat SDS', download:'Muat turun', noFile:'Fail SDS belum dimuat naik — hubungi SHO', callSup:'Hubungi kecemasan pembekal', callSho:'Hubungi SHO', callErt:'Hubungi ERT',
+      valid_:'SDS sah', expiring:d=>'SDS tamat dalam '+d+' hari', expired:'SDS tamat tempoh — hubungi SHO', nodate:'Tarikh SDS tiada',
+      offline:t=>'Salinan luar talian, dikemas kini '+t+'. Sesetengah maklumat mungkin lama.', demo:'DATA CONTOH SAHAJA — pautan sheet belum ditetapkan. Jangan guna untuk kerja sebenar.',
+      loadErr:'Senarai bahan kimia gagal dimuatkan. Semak sambungan dan cuba lagi.', report:'Laporkan masalah halaman ini', notFound:id=>'Bahan '+id+' tiada dalam senarai.', na:'Tiada rekod'}
+};
+const PICT = {
+  GHS01:['Explosive','Letupan'], GHS02:['Flammable','Mudah terbakar'], GHS03:['Oxidiser','Pengoksida'], GHS04:['Gas under pressure','Gas bertekanan'],
+  GHS05:['Corrosive','Mengakis'], GHS06:['Toxic','Toksik'], GHS07:['Harmful / irritant','Berbahaya / merengsa'], GHS08:['Health hazard','Bahaya kesihatan'], GHS09:['Environment','Alam sekitar']
+};
+const COLS = {mat:'materialno',name:'productname',desc:'materialdescription',haz:'hazardstatus',signal:'signalword',cls:'classification',pict:'pictograms',
+  ingr:'activeingredients',cas:'casno',form:'physicalform',ppe:'ppe',eng:'engineeringcontrol',area:'area',areaCode:'areacode',proc:'processoperation',
+  sup:'supplier',emer:'emergencynumber',rev:'sdsrevisiondate',valid:'sdsvaliduntil'};
+const DEMO_CSV = `Material No,Product Name,Material Description,Hazard Status,Signal Word,Classification,Pictograms,Active Ingredients,CAS No,Physical Form,PPE,Engineering Control,Area,Area Code,Process Operation,Supplier,Emergency Number,SDS Revision Date,SDS Valid Until
+900000001,SAMPLE Solvent Ink A,Sample ink - not real,Hazardous,Danger,"Flam. Liq. 3 (H226); Eye Dam. 1 (H318)","GHS02, GHS05",Sample solvent,000-00-0,Liquid,"Nitrile gloves, safety goggles",Local exhaust ventilation,Refill Section,refill,Ink filling,Sample Supplier Sdn Bhd,+60000000000,2024-10-04,2029-10-04
+900000002,SAMPLE Water-based Colour B,Sample colour - not real,Non-hazardous,,Not classified,,,,Paste,Gloves,General ventilation,Poster Colours,poster,Colour mixing,Sample Supplier Sdn Bhd,,2021-03-01,2026-02-01
+900000003,SAMPLE Retarder C,Sample retarder - not real,Hazardous,Warning,Flam. Liq. 3 (H226),GHS02,Sample ketone,000-00-0,Liquid,"Nitrile gloves, safety glasses",Local exhaust ventilation,Refill Section,refill,Ink thinning,Sample Supplier Sdn Bhd,+60000000000,2022-01-15,2027-01-15`;
+
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang = store.get('sds-lang')==='bm'?'bm':'en';
+let DATA = [], hazF = 'all', areaF = 'all', source = 'live', loadedAt = null;
+const t = k => T[lang][k];
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().replace(/[\s\-_.\/]/g,'');
+const digits = s => String(s||'').replace(/\D/g,'');
+
+function parseCSV(text){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function parseDate(s){
+  s=String(s||'').trim(); if(!s) return null; let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1],+m[2]-1,+m[3]);
+  if((m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) return new Date(+m[3],+m[2]-1,+m[1]); // dd/mm/yyyy (Malaysia)
+  const mon={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]+(\d{4})$/)) && m[2].toLowerCase() in mon) return new Date(+m[3],mon[m[2].toLowerCase()],+m[1]);
+  return null;
+}
+function fmtDate(d){ return d? d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear() : ''; }
+function sdsState(r){
+  const d=parseDate(r.valid); if(!d) return {cls:'grey', txt:t('nodate')};
+  const today=new Date(); today.setHours(0,0,0,0);
+  const days=Math.round((d-today)/864e5);
+  if(days<0) return {cls:'red', txt:t('expired')};
+  if(days<=CONFIG.EXPIRING_DAYS) return {cls:'amber', txt:T[lang].expiring(days)};
+  return {cls:'green', txt:t('valid_')};
+}
+function hazState(r){
+  const h=norm(r.haz);
+  if(h.startsWith('non')||h.startsWith('tidak')) return {cls:'green', txt:t('nonhaz'), key:'non'};
+  if(h.startsWith('haz')||h.startsWith('berbahaya')) return {cls:'red', txt:t('haz'), key:'haz'};
+  return {cls:'grey', txt:t('notcls'), key:'nc'};
+}
+function rowsToData(rows){
+  if(!rows.length) return [];
+  const head=rows[0].map(h=>norm(h).replace(/[^a-z0-9]/g,''));
+  const idx={}; for(const k in COLS) idx[k]=head.indexOf(COLS[k]);
+  return rows.slice(1).map(r=>{ const o={}; for(const k in COLS) o[k]= idx[k]>=0 ? String(r[idx[k]]||'').trim() : ''; return o; })
+    .filter(o=>o.mat||o.name)
+    .map(o=>{ o.mat = /^[\d\s-]+$/.test(o.mat) ? digits(o.mat) : o.mat.toLowerCase();
+      const names=o.area.split(',').map(x=>x.trim()).filter(Boolean);
+      let codes=o.areaCode.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+      if(codes.length!==names.length) codes=names.map(n=>norm(n).replace(/[^a-z0-9]/g,''));
+      o.areas=names.map((n,i)=>[codes[i],n]); o.areaCodes=codes;
+      o._s=norm([o.mat,o.name,o.desc,o.ingr,o.cas,o.sup,o.area].join('|')); return o; })
+    .sort((a,b)=>(a.name||a.desc).localeCompare(b.name||b.desc));
+}
+
+async function load(){
+  if(!CONFIG.CSV_URL){ source='demo'; DATA=rowsToData(parseCSV(DEMO_CSV)); loadedAt=new Date(); return; }
+  try{
+    const url=CONFIG.CSV_URL+(CONFIG.CSV_URL.includes('?')?'&':'?')+'_='+Date.now();
+    const res=await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(res.status);
+    const text=await res.text(); if(/^\s*</.test(text)) throw new Error('not csv');
+    DATA=rowsToData(parseCSV(text)); loadedAt=new Date(); source='live';
+    store.set('sds-csv',text); store.set('sds-csv-at',loadedAt.toISOString());
+  }catch(e){
+    const text=store.get('sds-csv');
+    if(text){ DATA=rowsToData(parseCSV(text)); loadedAt=new Date(store.get('sds-csv-at')); source='offline'; }
+    else { DATA=[]; source='error'; }
+  }
+}
+
+function renderChrome(){
+  document.documentElement.lang = lang==='bm'?'ms':'en';
+  $('title').textContent=CONFIG.SITE_NAME; document.title=CONFIG.SITE_NAME;
+  $('lang-en').classList.toggle('on',lang==='en'); $('lang-bm').classList.toggle('on',lang==='bm');
+  $('q').placeholder=t('search');
+  const n=[];
+  if(source==='demo') n.push(`<div class="notice warn">${esc(t('demo'))}</div>`);
+  if(source==='offline') n.push(`<div class="notice warn">${esc(T[lang].offline(loadedAt.toLocaleString()))}</div>`);
+  if(source==='error') n.push(`<div class="notice err">${esc(t('loadErr'))}</div>`);
+  $('notices').innerHTML=n.join('');
+  $('updated').textContent = loadedAt ? t('loaded')+' '+loadedAt.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  $('foot').innerHTML = CONFIG.REPORT_URL ? `<a href="${esc(CONFIG.REPORT_URL)}" target="_blank" rel="noopener">${esc(t('report'))}</a>` : '';
+  // hazard chips
+  const hz=[['all',t('all')],['haz',t('haz')],['non',t('nonhaz')]];
+  $('hazChips').innerHTML=hz.map(([k,l])=>`<button type="button" class="chip${hazF===k?' on':''}" data-h="${k}">${esc(l)}</button>`).join('');
+  // area chips
+  const areas=new Map(); DATA.forEach(r=>r.areas.forEach(([c,n])=>{ if(c && !areas.has(c)) areas.set(c,n); }));
+  $('areaChips').classList.toggle('hidden', areas.size===0);
+  $('areaChips').innerHTML=[`<button type="button" class="chip${areaF==='all'?' on':''}" data-a="all">${esc(t('allAreas'))}</button>`]
+    .concat([...areas].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).map(([c,l])=>`<button type="button" class="chip${areaF===c?' on':''}" data-a="${esc(c)}">${esc(l)}</button>`)).join('');
+  const onChip=$('areaChips').querySelector('.chip.on'); if(onChip) $('areaChips').scrollLeft=Math.max(0,onChip.offsetLeft-14);
+}
+
+function renderList(){
+  const q=norm($('q').value); $('clear').style.display=q?'block':'none';
+  const out=DATA.filter(r=>(!q||r._s.includes(q)) && (hazF==='all'||hazState(r).key===hazF) && (areaF==='all'||r.areaCodes.includes(areaF)));
+  $('count').textContent=T[lang].results(out.length);
+  $('list').innerHTML=out.slice(0,300).map(r=>{
+    const h=hazState(r), s=sdsState(r);
+    return `<li><button type="button" class="row" data-id="${esc(r.mat)}">
+      <span class="txt"><span class="nm">${esc(r.name||r.desc)}</span>
+      <span class="sub" style="display:block">${esc(/^\d+$/.test(r.mat)?r.mat:(r.desc||r.mat))}${r.area?' · '+esc(r.area):''}</span></span>
+      <span class="badges"><span class="b ${h.cls}">${esc(h.txt)}</span>${s.cls!=='green'?`<span class="b ${s.cls}">${esc(s.cls==='amber'?'⚠ '+fmtDate(parseDate(r.valid)):s.txt)}</span>`:''}</span>
+    </button></li>`; }).join('');
+  $('empty').textContent=t('none'); $('empty').classList.toggle('hidden', out.length>0 || source==='error');
+}
+
+function pictSvg(code){
+  const n=(PICT[code]||['',''])[lang==='bm'?1:0];
+  return `<div class="pict"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="12" width="36" height="36" transform="rotate(45 30 30)" fill="#fff" stroke="#d1191b" stroke-width="5"/><text x="30" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#16202a">${esc(code.replace('GHS',''))}</text></svg><span>${esc(code)}<br>${esc(n)}</span></div>`;
+}
+const kv=(k,v,extra)=>`<div class="kv${extra?' '+extra:''}"><div class="k">${esc(k)}</div><div class="v${v?'':' na'}">${esc(v||t('na'))}</div></div>`;
+const tel=s=>{ const d=String(s||'').replace(/[^\d+]/g,''); return d.length>=6?d:''; };
+
+function renderCard(id){
+  const key=/^[\d\s-]+$/.test(id)?digits(id):String(id).toLowerCase();
+  const r=DATA.find(x=>x.mat===key);
+  $('listView').classList.add('hidden'); $('searchWrap').classList.add('hidden'); $('cardView').classList.remove('hidden');
+  if(!r){ $('cardView').innerHTML=`<button class="back" type="button" data-back>${esc(t('back'))}</button><div class="notice err">${esc(T[lang].notFound(id))}</div>`; $('dock').classList.add('hidden'); return; }
+  const h=hazState(r), s=sdsState(r);
+  const picts=String(r.pict||'').toUpperCase().match(/GHS0[1-9]/g)||[];
+  const calls=[ tel(r.emer)?`<a href="tel:${tel(r.emer)}">${esc(t('callSup'))}</a>`:'', tel(CONFIG.SHO_PHONE)?`<a href="tel:${tel(CONFIG.SHO_PHONE)}">${esc(t('callSho'))}</a>`:'', tel(CONFIG.ERT_PHONE)?`<a href="tel:${tel(CONFIG.ERT_PHONE)}">${esc(t('callErt'))}</a>`:'' ].join('');
+  $('cardView').innerHTML=`
+    <button class="back" type="button" data-back>${esc(t('back'))}</button>
+    <div class="head">
+      <h2>${esc(r.name||r.desc)}</h2>
+      <div class="ids">${esc(/^\d+$/.test(r.mat)?t('matno'):t('ref'))} ${esc(r.mat)}${r.desc&&r.desc!==r.name?' · '+esc(r.desc):''}</div>
+      <div class="badges"><span class="b ${h.cls}">${esc(h.txt)}</span>${r.signal?`<span class="b ${/danger|bahaya/i.test(r.signal)?'red':'amber'}">${esc(r.signal)}</span>`:''}<span class="b ${s.cls}">${esc(s.txt)}</span></div>
+      ${picts.length?`<div class="picts">${picts.map(pictSvg).join('')}</div>`:''}
+    </div>
+    <div class="sec"><h3>${esc(t('protection'))}</h3>${kv(t('ppe'),r.ppe,'ppe')}${kv(t('eng'),r.eng)}</div>
+    <div class="sec"><h3>${esc(t('hazard'))}</h3>${kv(t('status'),h.txt)}${kv(t('cls'),r.cls)}</div>
+    <div class="sec"><h3>${esc(t('composition'))}</h3>${kv(t('ingr'),r.ingr)}${kv(t('cas'),r.cas)}${kv(t('form'),r.form)}</div>
+    <div class="sec"><h3>${esc(t('where'))}</h3>${kv(t('area'),r.area)}${kv(t('proc'),r.proc)}</div>
+    <div class="sec"><h3>${esc(t('supplier'))}</h3>${kv(t('sup'),r.sup)}${kv(t('emer'),r.emer)}${calls?`<div class="call">${calls}</div>`:''}</div>
+    <div class="sec"><h3>${esc(t('sds'))}</h3>${kv(t('rev'),fmtDate(parseDate(r.rev))||r.rev)}${kv(t('valid'),fmtDate(parseDate(r.valid))||r.valid)}</div>`;
+  const pdf=CONFIG.SDS_FOLDER+encodeURIComponent(r.mat)+'.pdf';
+  $('dockInner').innerHTML=`<a class="btn main" id="viewBtn" href="${esc(pdf)}" target="_blank" rel="noopener">${esc(t('viewSds'))}</a><a class="btn sec2" href="${esc(pdf)}" download="${esc(r.mat)}.pdf">${esc(t('download'))}</a>`;
+  $('dock').classList.remove('hidden');
+  window.scrollTo(0,0);
+  if(source!=='demo') fetch(pdf,{method:'HEAD'}).then(res=>{ if(res.status===404) $('dockInner').innerHTML=`<span class="btn off">${esc(t('noFile'))}</span>`; }).catch(()=>{});
+  else $('dockInner').innerHTML=`<span class="btn off">${esc(t('noFile'))}</span>`;
+}
+
+function showList(){
+  $('cardView').classList.add('hidden'); $('dock').classList.add('hidden');
+  $('listView').classList.remove('hidden'); $('searchWrap').classList.remove('hidden');
+  renderList();
+}
+function route(){
+  const p=new URLSearchParams(location.search);
+  const a=(p.get('area')||'').toLowerCase(); if(a) areaF=a;
+  renderChrome();
+  if(p.get('id')) renderCard(p.get('id')); else showList();
+}
+function go(params){
+  const u=new URL(location.href); u.search='';
+  for(const k in params) if(params[k]) u.searchParams.set(k,params[k]);
+  history.pushState({},'',u); route();
+}
+
+document.addEventListener('click',e=>{
+  const row=e.target.closest('.row'); if(row){ go({id:row.dataset.id, area: areaF!=='all'?areaF:''}); return; }
+  if(e.target.closest('[data-back]')){ if(history.state) history.back(); else go({area: areaF!=='all'?areaF:''}); return; }
+  const hc=e.target.closest('[data-h]'); if(hc){ hazF=hc.dataset.h; renderChrome(); renderList(); return; }
+  const ac=e.target.closest('[data-a]'); if(ac){ areaF=ac.dataset.a; const u=new URL(location.href); if(areaF==='all') u.searchParams.delete('area'); else u.searchParams.set('area',areaF); history.replaceState(history.state,'',u); renderChrome(); renderList(); return; }
+});
+$('q').addEventListener('input',renderList);
+$('clear').addEventListener('click',()=>{ $('q').value=''; renderList(); $('q').focus(); });
+$('lang-en').addEventListener('click',()=>{ lang='en'; store.set('sds-lang','en'); route(); });
+$('lang-bm').addEventListener('click',()=>{ lang='bm'; store.set('sds-lang','bm'); route(); });
+window.addEventListener('popstate',route);
+
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+load().then(route);
+</script>
+</body>
+</html>
