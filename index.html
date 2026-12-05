@@ -128,7 +128,7 @@ const T = {
   en:{search:'Search name, material no. or CAS', all:'All', haz:'Hazardous', nonhaz:'Non-hazardous', notcls:'Not classified',
       allAreas:'All areas', results:n=>n+(n===1?' chemical':' chemicals'), loaded:'Updated', none:'No chemical found. Check the spelling or try the material number.',
       back:'‹ Back to list', identity:'Identity', hazard:'Hazard', composition:'Composition', protection:'Protection', where:'Where used', supplier:'Supplier & emergency', sds:'Safety Data Sheet',
-      matno:'Material No.', desc:'Material description', status:'Hazard status', signal:'Signal word', cls:'GHS classification', ingr:'Active ingredients', cas:'CAS No.', form:'Physical form',
+      matno:'Material No.', ref:'Ref.', desc:'Material description', status:'Hazard status', signal:'Signal word', cls:'GHS classification', ingr:'Active ingredients', cas:'CAS No.', form:'Physical form',
       ppe:'PPE required', eng:'Engineering control', area:'Area', proc:'Process operation', sup:'Manufacturer / supplier', emer:'Emergency number', rev:'SDS revision date', valid:'SDS valid until',
       viewSds:'View SDS', download:'Download', noFile:'SDS file not uploaded yet — contact SHO', callSup:'Call supplier emergency', callSho:'Call SHO', callErt:'Call ERT',
       valid_:'SDS valid', expiring:d=>'SDS expires in '+d+' days', expired:'SDS expired — contact SHO', nodate:'SDS date not recorded',
@@ -137,7 +137,7 @@ const T = {
   bm:{search:'Cari nama, no. bahan atau CAS', all:'Semua', haz:'Berbahaya', nonhaz:'Tidak berbahaya', notcls:'Belum dikelaskan',
       allAreas:'Semua kawasan', results:n=>n+' bahan kimia', loaded:'Dikemas kini', none:'Tiada bahan kimia dijumpai. Semak ejaan atau cuba no. bahan.',
       back:'‹ Kembali ke senarai', identity:'Identiti', hazard:'Bahaya', composition:'Komposisi', protection:'Perlindungan', where:'Tempat digunakan', supplier:'Pembekal & kecemasan', sds:'Risalah Data Keselamatan (SDS)',
-      matno:'No. Bahan', desc:'Keterangan bahan', status:'Status bahaya', signal:'Kata isyarat', cls:'Pengelasan GHS', ingr:'Bahan aktif', cas:'No. CAS', form:'Bentuk fizikal',
+      matno:'No. Bahan', ref:'Rujukan', desc:'Keterangan bahan', status:'Status bahaya', signal:'Kata isyarat', cls:'Pengelasan GHS', ingr:'Bahan aktif', cas:'No. CAS', form:'Bentuk fizikal',
       ppe:'PPE diperlukan', eng:'Kawalan kejuruteraan', area:'Kawasan', proc:'Operasi proses', sup:'Pengilang / pembekal', emer:'No. kecemasan', rev:'Tarikh semakan SDS', valid:'SDS sah hingga',
       viewSds:'Lihat SDS', download:'Muat turun', noFile:'Fail SDS belum dimuat naik — hubungi SHO', callSup:'Hubungi kecemasan pembekal', callSho:'Hubungi SHO', callErt:'Hubungi ERT',
       valid_:'SDS sah', expiring:d=>'SDS tamat dalam '+d+' hari', expired:'SDS tamat tempoh — hubungi SHO', nodate:'Tarikh SDS tiada',
@@ -207,7 +207,11 @@ function rowsToData(rows){
   const idx={}; for(const k in COLS) idx[k]=head.indexOf(COLS[k]);
   return rows.slice(1).map(r=>{ const o={}; for(const k in COLS) o[k]= idx[k]>=0 ? String(r[idx[k]]||'').trim() : ''; return o; })
     .filter(o=>o.mat||o.name)
-    .map(o=>{ o.mat=digits(o.mat)||o.mat; if(!o.areaCode&&o.area) o.areaCode=norm(o.area).replace(/[^a-z0-9]/g,''); o.areaCode=o.areaCode.toLowerCase();
+    .map(o=>{ o.mat = /^[\d\s-]+$/.test(o.mat) ? digits(o.mat) : o.mat.toLowerCase();
+      const names=o.area.split(',').map(x=>x.trim()).filter(Boolean);
+      let codes=o.areaCode.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+      if(codes.length!==names.length) codes=names.map(n=>norm(n).replace(/[^a-z0-9]/g,''));
+      o.areas=names.map((n,i)=>[codes[i],n]); o.areaCodes=codes;
       o._s=norm([o.mat,o.name,o.desc,o.ingr,o.cas,o.sup,o.area].join('|')); return o; })
     .sort((a,b)=>(a.name||a.desc).localeCompare(b.name||b.desc));
 }
@@ -243,22 +247,22 @@ function renderChrome(){
   const hz=[['all',t('all')],['haz',t('haz')],['non',t('nonhaz')]];
   $('hazChips').innerHTML=hz.map(([k,l])=>`<button type="button" class="chip${hazF===k?' on':''}" data-h="${k}">${esc(l)}</button>`).join('');
   // area chips
-  const areas=new Map(); DATA.forEach(r=>{ if(r.areaCode && !areas.has(r.areaCode)) areas.set(r.areaCode, r.area||r.areaCode); });
+  const areas=new Map(); DATA.forEach(r=>r.areas.forEach(([c,n])=>{ if(c && !areas.has(c)) areas.set(c,n); }));
   $('areaChips').classList.toggle('hidden', areas.size===0);
   $('areaChips').innerHTML=[`<button type="button" class="chip${areaF==='all'?' on':''}" data-a="all">${esc(t('allAreas'))}</button>`]
-    .concat([...areas].sort((a,b)=>a[1].localeCompare(b[1])).map(([c,l])=>`<button type="button" class="chip${areaF===c?' on':''}" data-a="${esc(c)}">${esc(l)}</button>`)).join('');
+    .concat([...areas].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).map(([c,l])=>`<button type="button" class="chip${areaF===c?' on':''}" data-a="${esc(c)}">${esc(l)}</button>`)).join('');
   const onChip=$('areaChips').querySelector('.chip.on'); if(onChip) $('areaChips').scrollLeft=Math.max(0,onChip.offsetLeft-14);
 }
 
 function renderList(){
   const q=norm($('q').value); $('clear').style.display=q?'block':'none';
-  const out=DATA.filter(r=>(!q||r._s.includes(q)) && (hazF==='all'||hazState(r).key===hazF) && (areaF==='all'||r.areaCode===areaF));
+  const out=DATA.filter(r=>(!q||r._s.includes(q)) && (hazF==='all'||hazState(r).key===hazF) && (areaF==='all'||r.areaCodes.includes(areaF)));
   $('count').textContent=T[lang].results(out.length);
   $('list').innerHTML=out.slice(0,300).map(r=>{
     const h=hazState(r), s=sdsState(r);
     return `<li><button type="button" class="row" data-id="${esc(r.mat)}">
       <span class="txt"><span class="nm">${esc(r.name||r.desc)}</span>
-      <span class="sub" style="display:block">${esc(r.mat)}${r.area?' · '+esc(r.area):''}</span></span>
+      <span class="sub" style="display:block">${esc(/^\d+$/.test(r.mat)?r.mat:(r.desc||r.mat))}${r.area?' · '+esc(r.area):''}</span></span>
       <span class="badges"><span class="b ${h.cls}">${esc(h.txt)}</span>${s.cls!=='green'?`<span class="b ${s.cls}">${esc(s.cls==='amber'?'⚠ '+fmtDate(parseDate(r.valid)):s.txt)}</span>`:''}</span>
     </button></li>`; }).join('');
   $('empty').textContent=t('none'); $('empty').classList.toggle('hidden', out.length>0 || source==='error');
@@ -272,7 +276,8 @@ const kv=(k,v,extra)=>`<div class="kv${extra?' '+extra:''}"><div class="k">${esc
 const tel=s=>{ const d=String(s||'').replace(/[^\d+]/g,''); return d.length>=6?d:''; };
 
 function renderCard(id){
-  const r=DATA.find(x=>x.mat===digits(id)||x.mat===id);
+  const key=/^[\d\s-]+$/.test(id)?digits(id):String(id).toLowerCase();
+  const r=DATA.find(x=>x.mat===key);
   $('listView').classList.add('hidden'); $('searchWrap').classList.add('hidden'); $('cardView').classList.remove('hidden');
   if(!r){ $('cardView').innerHTML=`<button class="back" type="button" data-back>${esc(t('back'))}</button><div class="notice err">${esc(T[lang].notFound(id))}</div>`; $('dock').classList.add('hidden'); return; }
   const h=hazState(r), s=sdsState(r);
@@ -282,7 +287,7 @@ function renderCard(id){
     <button class="back" type="button" data-back>${esc(t('back'))}</button>
     <div class="head">
       <h2>${esc(r.name||r.desc)}</h2>
-      <div class="ids">${esc(t('matno'))} ${esc(r.mat)}${r.desc&&r.desc!==r.name?' · '+esc(r.desc):''}</div>
+      <div class="ids">${esc(/^\d+$/.test(r.mat)?t('matno'):t('ref'))} ${esc(r.mat)}${r.desc&&r.desc!==r.name?' · '+esc(r.desc):''}</div>
       <div class="badges"><span class="b ${h.cls}">${esc(h.txt)}</span>${r.signal?`<span class="b ${/danger|bahaya/i.test(r.signal)?'red':'amber'}">${esc(r.signal)}</span>`:''}<span class="b ${s.cls}">${esc(s.txt)}</span></div>
       ${picts.length?`<div class="picts">${picts.map(pictSvg).join('')}</div>`:''}
     </div>
